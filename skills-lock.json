@@ -1,0 +1,133 @@
+{
+  "skills": {
+    "deploy-to-vercel": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "66b99dfa063b1c405155e9bffd99c04ca3e312e81b168d540b757bb194b7400a",
+      "installMode": "copy",
+      "skillPath": "skills/deploy-to-vercel/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "ponytail": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
+      "installMode": "copy",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-audit": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "20dca08a5d047285c61702d496317eb84f501bbd573a45f3c8f93fdb3cecde4c",
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-audit/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-debt": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "6bcafbbd5d7ab3c09fbe1b040c2c8f3d0aae3c7e6e24339be253af354ab5cacd",
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-debt/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-gain": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "8dc7d5a5314e0720ff2e2b740486314b4607765181ede820f6b7e86a3d5fd814",
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-gain/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-help": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "9e9a4a4b9a6f2b10d136e3336f06ed8cbcde047c96e585b010d5e2ca2df15bbd",
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-help/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-review": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "d3129d8175cfd80911ffae9c0ee8685688a679dbe5c02428fc2bbce6de8e900d",
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-review/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "ponytail-task-to-pr": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "5a84266856443249609b9901f30fc5e9c9c9dfc8b00769e2aec54026c88766ba",
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-task-to-pr/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "vercel-cli-with-tokens": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "a294080c5464284c5ed06bde9e5bf0fb16981958600f4ae829eaab5d7f17d29a",
+      "installMode": "copy",
+      "skillPath": "skills/vercel-cli-with-tokens/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "installMode": "copy",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-optimize": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5ac3e97d5bef0022e02305236f78d1451fdd4a217b829ca870773e34590f4807",
+      "installMode": "copy",
+      "skillPath": "skills/vercel-optimize/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "installMode": "copy",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-native-skills": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "90da57bae48f3e5c53c0aa83348a246c535f1fe7a27e2df12082542edd4fe642",
+      "installMode": "copy",
+      "skillPath": "skills/react-native-skills/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-view-transitions": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "9fd42b262389ec3bf42be149437823e98263c308323e44cebf33a2fe28c4eeb4",
+      "installMode": "copy",
+      "skillPath": "skills/react-view-transitions/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "writing-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "fe1390adbe2f7ba68d5fb85d3b14a1d55e71ce04cff5c175245c550d1c3a6f7e",
+      "installMode": "copy",
+      "skillPath": "skills/writing-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
