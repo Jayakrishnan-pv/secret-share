@@ -58,3 +58,11 @@ Copy `.env.example` to `.env.local` and fill in the Supabase project URL and pub
 ## Future Development
 
 Add design system components, login and signup UI, inbox UI, Supabase authentication, database integration with Row Level Security, and Realtime synchronization. Add a Next.js Proxy for auth token refresh when authentication is implemented.
+
+## Phase 1 authentication
+
+Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` to `https://uyycwkrxkspkshmomezg.supabase.co` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to that project's publishable key. Restart the server after changing environment variables. Never use a secret or service role key.
+
+Enable email and password authentication in Supabase. If email confirmation is enabled, set the Site URL and allow `http://localhost:3000/auth/callback` in the redirect URL settings. Add the production callback URL when deploying. The signup email must follow the Supabase confirmation flow so the PKCE code reaches the callback.
+
+Inbox items use local browser storage scoped to the authenticated user. They do not sync across devices. Database storage and Realtime are future work.
