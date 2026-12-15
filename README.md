@@ -24,6 +24,8 @@ Use Node.js 20.9 or newer. Run `npm install` and `npm run dev`, then open http:/
 - `npm run dev` starts the development server.
 - `npm run lint` runs ESLint.
 - `npm run typecheck` checks TypeScript without emitting files.
+- `npm run format` formats project files with Prettier.
+- `npm run format:check` verifies project formatting.
 - `npm run build` creates a production build.
 - `npm run start` serves the production build.
 

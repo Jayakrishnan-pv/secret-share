@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 const supabasePublicSchema = z.object({
-  url: z.url().refine((value) => /^https?:\/\//.test(value), "Expected an HTTP(S) URL"),
+  url: z
+    .url()
+    .refine((value) => /^https?:\/\//.test(value), "Expected an HTTP(S) URL"),
   publishableKey: z.string().trim().min(1),
 });
 
