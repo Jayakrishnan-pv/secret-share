@@ -304,7 +304,7 @@ export default function InboxPage({
               <button
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(deleteId)}
-                className="rounded-lg bg-danger px-4 py-2 text-white"
+                className="rounded-lg bg-danger px-4 py-2 text-background"
               >
                 {remove.isPending ? "Deleting..." : "Delete"}
               </button>
