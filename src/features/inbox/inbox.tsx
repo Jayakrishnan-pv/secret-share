@@ -41,6 +41,9 @@ export default function InboxPage({
   const key = ["inbox", userId];
   const client = useQueryClient();
   const [notice, setNotice] = useState("");
+  const [realtimeStatus, setRealtimeStatus] = useState<
+    "connecting" | "connected" | "offline"
+  >("connecting");
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const {
     data: items = [],
@@ -55,31 +58,62 @@ export default function InboxPage({
 
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase
-      .channel(`inbox:${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "shared_items",
-          filter: `user_id=eq.${userId}`,
-        },
-        () => {
-          void client.invalidateQueries({ queryKey: ["inbox", userId] });
-        },
-      )
-      .subscribe();
-    // Delete events cannot be filtered reliably. Refresh on focus and periodically as a fallback.
+    let disposed = false;
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+
     const refresh = () => {
       void client.invalidateQueries({ queryKey: ["inbox", userId] });
     };
+
+    async function subscribe() {
+      // Wait for the browser auth client to restore its session before joining.
+      const { data, error } = await supabase.auth.getSession();
+      if (disposed) return;
+      if (error || !data.session) {
+        setRealtimeStatus("offline");
+        return;
+      }
+
+      channel = supabase
+        .channel(`inbox:${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "shared_items",
+            filter: `user_id=eq.${userId}`,
+          },
+          refresh,
+        )
+        .subscribe((status) => {
+          if (disposed) return;
+          if (status === "SUBSCRIBED") {
+            setRealtimeStatus("connected");
+            // Catch changes missed while disconnected or joining.
+            refresh();
+          } else if (
+            status === "CHANNEL_ERROR" ||
+            status === "TIMED_OUT" ||
+            status === "CLOSED"
+          ) {
+            setRealtimeStatus("offline");
+          }
+        });
+    }
+
+    void subscribe().catch(() => {
+      if (!disposed) setRealtimeStatus("offline");
+    });
+
+    // Reconcile missed events, including deletes, after returning to the tab.
     const timer = window.setInterval(refresh, 15000);
     window.addEventListener("focus", refresh);
     return () => {
+      disposed = true;
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
-      void supabase.removeChannel(channel);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [client, userId]);
   const create = useMutation({
@@ -148,8 +182,14 @@ export default function InboxPage({
               <h1 className="text-[clamp(1.5rem,3vw,2rem)] font-bold tracking-tight">
                 Inbox
               </h1>
-              <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success">
-                ● Shared inbox
+              <span role="status"
+                className={`rounded-full px-3 py-1 text-xs font-medium ${realtimeStatus === "connected" ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
+              >
+                {realtimeStatus === "connected"
+                  ? "● Live"
+                  : realtimeStatus === "connecting"
+                    ? "Connecting..."
+                    : "Live updates unavailable"}
               </span>
             </div>
             <p className="mt-1 text-muted-foreground">
