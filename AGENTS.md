@@ -22,6 +22,8 @@
 
 ## Styling
 
+- Share is dark mode only. Keep the default theme dark on every page and component. Do not add light mode, system theme switching, or a theme toggle unless the user explicitly changes this rule.
+
 - Use Tailwind CSS and design tokens. Maintain consistent typography and spacing.
 - Support responsive layouts and accessibility. Use a spacing scale of 0.25, 0.5, 0.75, 1, 1.5, 2 and 3 rem.
 
