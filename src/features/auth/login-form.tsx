@@ -6,9 +6,13 @@ import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 
-const schema = z.object({
+const signUpSchema = z.object({
   email: z.email("Enter a valid email address."),
   password: z.string().min(8, "Use at least 8 characters."),
+});
+const signInSchema = z.object({
+  email: z.email("Enter a valid email address."),
+  password: z.string().min(1, "Enter your password."),
 });
 export default function AuthPage({
   confirmationError = false,
@@ -25,7 +29,7 @@ export default function AuthPage({
   );
   const form = useForm({
     defaultValues: { email: "", password: "" },
-    validators: { onBlur: schema, onSubmit: schema },
+    validators: { onSubmit: mode === "signin" ? signInSchema : signUpSchema },
     onSubmit: async ({ value }) => {
       setMessage("");
       try {
@@ -78,7 +82,10 @@ export default function AuthPage({
           className="mt-6 space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
-            form.handleSubmit();
+            const values = new FormData(event.currentTarget);
+            form.setFieldValue("email", String(values.get("email") ?? ""));
+            form.setFieldValue("password", String(values.get("password") ?? ""));
+            void form.handleSubmit();
           }}
         >
           <form.Field name="email">
@@ -91,6 +98,7 @@ export default function AuthPage({
                   <Mail size={18} />
                   <input
                     id="email"
+                    name="email"
                     type="email"
                     autoComplete="email"
                     placeholder="Email"
@@ -118,6 +126,7 @@ export default function AuthPage({
                   <LockKeyhole size={18} />
                   <input
                     id="password"
+                    name="password"
                     type={visible ? "text" : "password"}
                     autoComplete={
                       mode === "signin" ? "current-password" : "new-password"
@@ -146,12 +155,12 @@ export default function AuthPage({
             )}
           </form.Field>
           <form.Subscribe
-            selector={(state) => [state.canSubmit, state.isSubmitting]}
+            selector={(state) => [state.isSubmitting]}
           >
-            {([canSubmit, submitting]) => (
+            {([submitting]) => (
               <button
-                disabled={!canSubmit || submitting}
-                className="min-h-11 w-full rounded-lg bg-primary font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                disabled={submitting}
+                className="min-h-11 w-full rounded-lg bg-primary font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
               >
                 {submitting
                   ? "Please wait..."
@@ -163,7 +172,11 @@ export default function AuthPage({
           </form.Subscribe>
         </form>
         <button
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+          onClick={() => {
+            form.reset();
+            setMessage("");
+            setMode(mode === "signin" ? "signup" : "signin");
+          }}
           className="mt-5 w-full text-center text-sm text-primary underline-offset-4 hover:underline"
         >
           {mode === "signin"
