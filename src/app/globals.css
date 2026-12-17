@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
-  --background: #f7f8fa;
-  --foreground: #172033;
-  --surface: #ffffff;
-  --primary: #2458e6;
-  --primary-foreground: #ffffff;
-  --muted: #eef1f6;
-  --muted-foreground: #536174;
-  --border: #d7dde5;
-  --ring: #2458e6;
-  --success: #147447;
-  --destructive: #b42318;
+  color-scheme: dark;
+  --background: oklch(0.16 0.015 255);
+  --foreground: oklch(0.94 0.01 255);
+  --surface: oklch(0.2 0.018 255);
+  --primary: oklch(0.7 0.16 258);
+  --primary-foreground: oklch(0.16 0.015 255);
+  --muted: oklch(0.26 0.02 255);
+  --muted-foreground: oklch(0.73 0.025 255);
+  --border: oklch(0.34 0.02 255);
+  --ring: oklch(0.72 0.16 258);
+  --success: oklch(0.75 0.15 155);
+  --destructive: oklch(0.7 0.19 27);
   --radius: 0.625rem;
   --card: var(--surface);
   --card-foreground: var(--foreground);
