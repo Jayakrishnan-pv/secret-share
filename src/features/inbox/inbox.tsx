@@ -41,6 +41,13 @@ export default function InboxPage({
   const key = ["inbox", userId];
   const client = useQueryClient();
   const [notice, setNotice] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!copiedId) return;
+    const timer = window.setTimeout(() => setCopiedId(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copiedId]);
   const [realtimeStatus, setRealtimeStatus] = useState<
     "connecting" | "connected" | "offline"
   >("connecting");
@@ -146,9 +153,10 @@ export default function InboxPage({
       }
     },
   });
-  async function copy(content: string) {
+  async function copy(id: string, content: string) {
     try {
       await copyItem(content);
+      setCopiedId(id);
       setNotice("Copied to clipboard.");
     } catch {
       setNotice("Copy failed. Please try again.");
@@ -156,7 +164,7 @@ export default function InboxPage({
   }
   return (
     <div className="min-h-screen bg-surface text-foreground">
-      <div className="min-h-screen lg:grid lg:grid-cols-[13.25rem_minmax(0,1fr)]">
+      <div className="min-h-screen lg:grid lg:grid-cols-[11rem_minmax(0,1fr)]">
         <aside className="hidden border-r border-border p-5 lg:flex lg:flex-col">
           <Logo />
           <nav className="mt-10">
@@ -177,7 +185,7 @@ export default function InboxPage({
             <Logo />
             <AccountMenu email={email} />
           </header>
-          <main className="w-full px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
+          <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[clamp(1.5rem,3vw,2rem)] font-bold tracking-tight">
                 Inbox
@@ -223,7 +231,7 @@ export default function InboxPage({
                   {({ content, submitting }) => (
                     <button
                       disabled={!content?.trim() || submitting}
-                      className="w-full rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                      className="w-full rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:w-auto"
                     >
                       {submitting ? "Sharing..." : "Share item"}
                     </button>
@@ -265,7 +273,7 @@ export default function InboxPage({
                         )}
                       </span>
                       <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-auto">
-                        <p className="break-all font-semibold leading-snug">
+                        <p className="[overflow-wrap:anywhere] whitespace-pre-wrap font-medium leading-snug">
                           {item.content}
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -277,11 +285,11 @@ export default function InboxPage({
                       </div>
                       <div className="ml-auto flex shrink-0 items-center gap-1">
                         <button
-                          onClick={() => copy(item.content)}
+                          onClick={() => copy(item.id, item.content)}
                           className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           <Copy size={16} />
-                          Copy
+                          {copiedId === item.id ? "Copied" : "Copy"}
                         </button>
                         <details className="relative">
                           <summary
