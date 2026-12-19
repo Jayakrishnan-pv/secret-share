@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { requestClipboardImage } from "@/features/inbox/clipboard-service";
 import { isLink, type Item } from "@/features/inbox/items";
 
 const bucket = "shared-images";
@@ -65,6 +66,7 @@ export async function createImage(userId: string, file: File) {
       await supabase.from("shared_items").delete().eq("id", row.id);
     throw new Error("Image upload failed. Please retry.");
   }
+  void requestClipboardImage(row.id, false).catch(() => {});
 }
 
 export async function downloadImage(path: string) {
@@ -80,7 +82,7 @@ export async function deleteItem(item: Item) {
   if (item.kind === "image") {
     const { error } = await supabase.storage
       .from(bucket)
-      .remove([item.content]);
+      .remove([item.content, item.content + ".clipboard.png"]);
     if (error) throw new Error("Could not delete the image.");
   }
   const { error } = await supabase

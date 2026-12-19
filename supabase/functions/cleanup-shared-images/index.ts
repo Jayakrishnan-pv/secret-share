@@ -27,7 +27,7 @@ Deno.serve(async (request: Request) => {
   for (const row of rows) {
     const { error: storageError } = await admin.storage
       .from("shared-images")
-      .remove([row.content]);
+      .remove([row.content, row.content + ".clipboard.png"]);
     if (storageError) continue;
     const { error: deleteError } = await admin
       .from("shared_items")

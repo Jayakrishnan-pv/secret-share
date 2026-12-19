@@ -111,6 +111,7 @@ export default function InboxPage({
   const client = useQueryClient();
   const [notice, setNotice] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyingId, setCopyingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!copiedId) return;
@@ -263,9 +264,11 @@ export default function InboxPage({
       }
     },
   });
-  async function copySharedImage(id: string, path: string) {
+  async function copySharedImage(id: string) {
+    if (copyingId) return;
+    setCopyingId(id);
     try {
-      await copyImage(path);
+      await copyImage(id);
       setCopiedId(id);
       setNotice("Image copied to clipboard.");
     } catch (error) {
@@ -275,6 +278,8 @@ export default function InboxPage({
           ? error.message
           : "Could not copy the image. Check clipboard permissions and try again.",
       );
+    } finally {
+      setCopyingId(null);
     }
   }
   async function copy(id: string, content: string) {
@@ -515,13 +520,16 @@ export default function InboxPage({
                           )}
                           {item.kind === "image" && (
                             <button
-                              onClick={() =>
-                                void copySharedImage(item.id, item.content)
-                              }
+                              disabled={!!copyingId}
+                              onClick={() => void copySharedImage(item.id)}
                               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                             >
                               <Copy size={16} />
-                              {copiedId === item.id ? "Copied" : "Copy image"}
+                              {copyingId === item.id
+                                ? "Preparing…"
+                                : copiedId === item.id
+                                  ? "Copied"
+                                  : "Copy image"}
                             </button>
                           )}
                           <details className="relative">
