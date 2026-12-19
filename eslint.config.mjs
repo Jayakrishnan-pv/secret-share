@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".agents/**",
+    "supabase/functions/**",
     ".next/**",
     "out/**",
     "build/**",
