@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 
 import { isLink, copyItem } from "@/features/inbox/items";
+import { copyImage } from "@/features/inbox/image-clipboard";
 function SharedImage({ path }: { path: string }) {
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
@@ -262,6 +263,20 @@ export default function InboxPage({
       }
     },
   });
+  async function copySharedImage(id: string, path: string) {
+    try {
+      await copyImage(path);
+      setCopiedId(id);
+      setNotice("Image copied to clipboard.");
+    } catch (error) {
+      setNotice(
+        error instanceof Error &&
+          error.message === "Image copying is unavailable in this browser."
+          ? error.message
+          : "Could not copy the image. Check clipboard permissions and try again.",
+      );
+    }
+  }
   async function copy(id: string, content: string) {
     try {
       await copyItem(content);
@@ -496,6 +511,17 @@ export default function InboxPage({
                             >
                               <Copy size={16} />
                               {copiedId === item.id ? "Copied" : "Copy"}
+                            </button>
+                          )}
+                          {item.kind === "image" && (
+                            <button
+                              onClick={() =>
+                                void copySharedImage(item.id, item.content)
+                              }
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              <Copy size={16} />
+                              {copiedId === item.id ? "Copied" : "Copy image"}
                             </button>
                           )}
                           <details className="relative">
