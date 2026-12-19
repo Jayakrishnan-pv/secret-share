@@ -1,10 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import {
   fetchItems,
   createItem,
   deleteItem,
+  createImage,
+  downloadImage,
+  validateImage,
 } from "@/features/inbox/remote-items";
 import { AccountMenu } from "@/features/auth/account-menu";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,12 +18,76 @@ import {
   EllipsisVertical,
   ExternalLink,
   Inbox,
+  ImagePlus,
+  Image as ImageIcon,
+  Download,
+  Clock,
+  X,
   Link2,
   Trash2,
   Type,
 } from "lucide-react";
 
 import { isLink, copyItem } from "@/features/inbox/items";
+function SharedImage({ path }: { path: string }) {
+  const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let disposed = false;
+    let objectUrl = "";
+    let timer: number | undefined;
+    let attempts = 0;
+    async function load() {
+      try {
+        const blob = await downloadImage(path);
+        if (disposed) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+        setFailed(false);
+      } catch {
+        if (disposed) return;
+        if (++attempts < 4) timer = window.setTimeout(load, 2000);
+        else setFailed(true);
+      }
+    }
+    void load();
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [path]);
+  if (failed)
+    return <p className="text-sm text-muted-foreground">Image unavailable.</p>;
+  if (!url)
+    return <p className="text-sm text-muted-foreground">Loading image...</p>;
+  return (
+    <Image
+      src={url}
+      width={800}
+      height={600}
+      unoptimized
+      alt="Shared image"
+      className="max-h-80 max-w-full rounded-lg object-contain"
+    />
+  );
+}
+
+function remainingTime(expiresAt: string, now: number) {
+  const minutes = Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 60000));
+  return minutes <= 1 ? "Expires in <1 min" : `Expires in ${minutes} min`;
+}
+
+async function saveImage(path: string) {
+  const blob = await downloadImage(path);
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = path.split("/").pop() || "image";
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function Logo() {
   return (
     <span className="inline-flex items-center gap-3 text-xl font-bold tracking-tight">
@@ -52,6 +120,40 @@ export default function InboxPage({
     "connecting" | "connected" | "offline"
   >("connecting");
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [image, setImage] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function selectImage(file?: File) {
+    if (!file) return;
+    const error = validateImage(file);
+    if (error) {
+      setNotice(error);
+      return;
+    }
+    if (form.state.values.content.trim()) {
+      setNotice("Clear the text before attaching an image.");
+      return;
+    }
+    setImage(file);
+    setPreview(URL.createObjectURL(file));
+    setUploadFailed(false);
+    setNotice("");
+  }
   const {
     data: items = [],
     isLoading,
@@ -124,7 +226,10 @@ export default function InboxPage({
     };
   }, [client, userId]);
   const create = useMutation({
-    mutationFn: (content: string) => createItem(userId, content),
+    mutationFn: (content: string | File) =>
+      typeof content === "string"
+        ? createItem(userId, content)
+        : createImage(userId, content),
     onSuccess: () => {
       client.invalidateQueries({ queryKey: key });
       setNotice("Item shared.");
@@ -144,12 +249,16 @@ export default function InboxPage({
     defaultValues: { content: "" },
     onSubmit: async ({ value }) => {
       const content = value.content.trim();
-      if (!content) return;
+      if (!content && !image) return;
+      setUploadFailed(false);
       try {
-        await create.mutateAsync(content);
+        if (image) await create.mutateAsync(image);
+        else await create.mutateAsync(content);
         form.reset();
+        setImage(null);
+        setPreview("");
       } catch {
-        /* Mutation feedback is shown above. */
+        if (image) setUploadFailed(true);
       }
     },
   });
@@ -190,7 +299,8 @@ export default function InboxPage({
               <h1 className="text-[clamp(1.5rem,3vw,2rem)] font-bold tracking-tight">
                 Inbox
               </h1>
-              <span role="status"
+              <span
+                role="status"
                 className={`rounded-full px-3 py-1 text-xs font-medium ${realtimeStatus === "connected" ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
               >
                 {realtimeStatus === "connected"
@@ -214,14 +324,77 @@ export default function InboxPage({
                 {(field) => (
                   <textarea
                     aria-label="Text or link to share"
-                    className="min-h-28 w-full resize-y bg-transparent px-1 py-1 outline-none placeholder:text-muted-foreground"
-                    placeholder="Paste text or link..."
+                    disabled={!!image || create.isPending}
+                    className="min-h-24 w-full resize-y bg-transparent px-1 py-1 outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                    placeholder="Paste text or a link..."
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                   />
                 )}
               </form.Field>
-              <div className="flex justify-end">
+              {preview && (
+                <div className="relative mb-3 inline-flex">
+                  <Image
+                    src={preview}
+                    width={112}
+                    height={80}
+                    unoptimized
+                    alt="Selected image"
+                    className="h-20 w-28 rounded-lg object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove image"
+                    disabled={create.isPending}
+                    onClick={() => {
+                      setImage(null);
+                      setPreview("");
+                      setUploadFailed(false);
+                      if (fileInput.current) fileInput.current.value = "";
+                    }}
+                    className="absolute -right-2 -top-2 flex size-7 items-center justify-center rounded-full border border-border bg-surface"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
+              {create.isPending && image && (
+                <p role="status" className="mb-2 text-sm text-muted-foreground">
+                  Uploading image...
+                </p>
+              )}
+              {uploadFailed && (
+                <p role="alert" className="mb-2 text-sm text-danger">
+                  Upload failed. Retry or remove the image.
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="sr-only"
+                  tabIndex={-1}
+                  onChange={(event) => {
+                    selectImage(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label="Attach image"
+                  title="Attach image"
+                  disabled={create.isPending || !!image}
+                  onClick={() => fileInput.current?.click()}
+                  className="inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+                >
+                  <ImagePlus size={20} />
+                </button>
+                {image && (
+                  <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <Clock size={16} /> Temporary · 1 hour
+                  </span>
+                )}
                 <form.Subscribe
                   selector={(state) => ({
                     content: state.values.content,
@@ -230,10 +403,19 @@ export default function InboxPage({
                 >
                   {({ content, submitting }) => (
                     <button
-                      disabled={!content?.trim() || submitting}
-                      className="w-full rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:w-auto"
+                      type="submit"
+                      disabled={
+                        (!content?.trim() && !image) ||
+                        submitting ||
+                        create.isPending
+                      }
+                      className="ml-auto inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-5 py-2 font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
                     >
-                      {submitting ? "Sharing..." : "Share item"}
+                      {submitting || create.isPending
+                        ? "Sharing..."
+                        : uploadFailed
+                          ? "Retry"
+                          : "Share"}
                     </button>
                   )}
                 </form.Subscribe>
@@ -260,68 +442,107 @@ export default function InboxPage({
                 </p>
               ) : (
                 <ul className="space-y-2.5">
-                  {items.map((item) => (
-                    <li
-                      key={item.id}
-                      className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border p-3.5 sm:flex-nowrap"
-                    >
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
-                        {item.kind === "link" ? (
-                          <Link2 size={20} />
-                        ) : (
-                          <Type size={20} />
-                        )}
-                      </span>
-                      <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-auto">
-                        <p className="[overflow-wrap:anywhere] whitespace-pre-wrap font-medium leading-snug">
-                          {item.content}
-                        </p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {new Date(item.createdAt).toLocaleString(undefined, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })}
-                        </p>
-                      </div>
-                      <div className="ml-auto flex shrink-0 items-center gap-1">
-                        <button
-                          onClick={() => copy(item.id, item.content)}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          <Copy size={16} />
-                          {copiedId === item.id ? "Copied" : "Copy"}
-                        </button>
-                        <details className="relative">
-                          <summary
-                            aria-label="Item actions"
-                            className="flex size-10 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-                          >
-                            <EllipsisVertical size={19} />
-                          </summary>
-                          <div className="absolute right-0 z-10 mt-1 w-40 rounded-xl border border-border bg-surface p-1 shadow-lg">
-                            {item.kind === "link" && isLink(item.content) && (
-                              <a
-                                href={item.content}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted"
-                              >
-                                <ExternalLink size={16} />
-                                Open in new tab
-                              </a>
+                  {items
+                    .filter(
+                      (item) =>
+                        !item.expiresAt || Date.parse(item.expiresAt) > now,
+                    )
+                    .map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border p-3.5 sm:flex-nowrap"
+                      >
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
+                          {item.kind === "image" ? (
+                            <ImageIcon size={20} />
+                          ) : item.kind === "link" ? (
+                            <Link2 size={20} />
+                          ) : (
+                            <Type size={20} />
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-auto">
+                          {item.kind === "image" ? (
+                            <div className="space-y-2">
+                              <p className="font-medium">Image</p>
+                              {item.expiresAt && (
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary">
+                                  <Clock size={14} />{" "}
+                                  {remainingTime(item.expiresAt, now)}
+                                </span>
+                              )}
+                              <SharedImage path={item.content} />
+                            </div>
+                          ) : (
+                            <p className="[overflow-wrap:anywhere] whitespace-pre-wrap font-medium leading-snug">
+                              {item.content}
+                            </p>
+                          )}
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {new Date(item.createdAt).toLocaleString(
+                              undefined,
+                              {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              },
                             )}
+                          </p>
+                        </div>
+                        <div className="ml-auto flex shrink-0 items-center gap-1">
+                          {item.kind !== "image" && (
                             <button
-                              onClick={() => setDeleteId(item.id)}
-                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-muted"
+                              onClick={() => copy(item.id, item.content)}
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                             >
-                              <Trash2 size={16} />
-                              Delete
+                              <Copy size={16} />
+                              {copiedId === item.id ? "Copied" : "Copy"}
                             </button>
-                          </div>
-                        </details>
-                      </div>
-                    </li>
-                  ))}
+                          )}
+                          <details className="relative">
+                            <summary
+                              aria-label="Item actions"
+                              className="flex size-10 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              <EllipsisVertical size={19} />
+                            </summary>
+                            <div className="absolute right-0 z-10 mt-1 w-40 rounded-xl border border-border bg-surface p-1 shadow-lg">
+                              {item.kind === "image" && (
+                                <button
+                                  onClick={() => {
+                                    void saveImage(item.content).catch(() =>
+                                      setNotice(
+                                        "Could not download the image.",
+                                      ),
+                                    );
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
+                                >
+                                  <Download size={16} /> Download
+                                </button>
+                              )}
+                              {item.kind === "link" && isLink(item.content) && (
+                                <a
+                                  href={item.content}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted"
+                                >
+                                  <ExternalLink size={16} />
+                                  Open in new tab
+                                </a>
+                              )}
+                              <button
+                                onClick={() => setDeleteId(item.id)}
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-muted"
+                              >
+                                <Trash2 size={16} />
+                                Delete
+                              </button>
+                            </div>
+                          </details>
+                        </div>
+                      </li>
+                    ))}
                 </ul>
               )}
             </section>
@@ -351,7 +572,10 @@ export default function InboxPage({
               </button>
               <button
                 disabled={remove.isPending}
-                onClick={() => remove.mutate(deleteId)}
+                onClick={() => {
+                  const item = items.find((entry) => entry.id === deleteId);
+                  if (item) remove.mutate(item);
+                }}
                 className="rounded-lg bg-danger px-4 py-2 text-background"
               >
                 {remove.isPending ? "Deleting..." : "Delete"}

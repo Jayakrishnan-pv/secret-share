@@ -1,7 +1,8 @@
 export type Item = {
   id: string;
   content: string;
-  kind: "text" | "link";
+  kind: "text" | "link" | "image";
+  expiresAt?: string | null;
   createdAt: string;
 };
 export function readItems(userId: string): Item[] {
