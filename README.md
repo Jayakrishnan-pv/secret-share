@@ -66,3 +66,7 @@ Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` to `https://
 Enable email and password authentication in Supabase. If email confirmation is enabled, set the Site URL and allow `http://localhost:3000/auth/callback` in the redirect URL settings. Add the production callback URL when deploying. The signup email must follow the Supabase confirmation flow so the PKCE code reaches the callback.
 
 Inbox items use local browser storage scoped to the authenticated user. They do not sync across devices. Database storage and Realtime are future work.
+
+## Chrome side panel
+
+The `extension/` workspace contains the WXT Chrome side panel. See [extension/README.md](extension/README.md) for installation, build and Chrome Web Store publishing instructions.

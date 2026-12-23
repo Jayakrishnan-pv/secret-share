@@ -1,0 +1,6 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": { "strict": true, "jsx": "react-jsx" },
+  "include": [".", "../src/features/inbox/items.ts"],
+  "exclude": ["node_modules", ".output"]
+}

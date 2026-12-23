@@ -6,3 +6,5 @@ skills-lock.json
 coverage
 build
 out
+extension/.wxt
+extension/.output
