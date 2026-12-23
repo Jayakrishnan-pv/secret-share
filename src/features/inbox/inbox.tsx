@@ -30,6 +30,7 @@ import {
 
 import { isLink, copyItem } from "@/features/inbox/items";
 import { copyImage } from "@/features/inbox/image-clipboard";
+import { readPastedImage } from "@/features/inbox/clipboard-paste";
 function SharedImage({ path }: { path: string }) {
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
@@ -335,6 +336,20 @@ export default function InboxPage({
             </p>
             <form
               className="mt-6 rounded-xl border border-border p-3 shadow-sm focus-within:ring-2 focus-within:ring-ring/50"
+              onPaste={(event) => {
+                const result = readPastedImage(event.clipboardData);
+                if (!result) return;
+                event.preventDefault();
+                if (create.isPending || image) {
+                  setNotice(
+                    "Remove the current image or wait for the upload to finish.",
+                  );
+                } else if (result.error) {
+                  setNotice(result.error);
+                } else {
+                  selectImage(result.file);
+                }
+              }}
               onSubmit={(event) => {
                 event.preventDefault();
                 form.handleSubmit();
@@ -346,7 +361,7 @@ export default function InboxPage({
                     aria-label="Text or link to share"
                     disabled={!!image || create.isPending}
                     className="min-h-24 w-full resize-y bg-transparent px-1 py-1 outline-none placeholder:text-muted-foreground disabled:opacity-60"
-                    placeholder="Paste text or a link..."
+                    placeholder="Paste text, a link or an image..."
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                   />

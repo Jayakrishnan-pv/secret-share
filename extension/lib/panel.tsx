@@ -20,6 +20,7 @@ import {
 } from "./api";
 import { imageOrigin, importImage } from "./image-import";
 import { validateImage } from "../../src/features/inbox/inbox-service";
+import { readPastedImage } from "../../src/features/inbox/clipboard-paste";
 import { config } from "../config";
 
 type Pending = { kind: "text" | "link" | "image"; value: string };
@@ -487,11 +488,25 @@ export function Panel() {
           )}
           <form
             onSubmit={share}
+            onPaste={(event) => {
+              const result = readPastedImage(event.clipboardData);
+              if (!result) return;
+              event.preventDefault();
+              if (busy || image) {
+                setNotice(
+                  "Remove the current image or wait for the upload to finish.",
+                );
+              } else if (result.error) {
+                setNotice(result.error);
+              } else {
+                selectFile(result.file);
+              }
+            }}
             className="rounded-xl border border-border bg-surface p-3"
           >
             <textarea
               aria-label="Text or link"
-              placeholder="Paste text or a link…"
+              placeholder="Paste text, a link or an image…"
               value={text}
               maxLength={100000}
               disabled={!!image || busy}

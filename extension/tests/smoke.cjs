@@ -157,6 +157,35 @@ const headers = {
     await page.getByLabel("Text or link").fill("https://example.com/test");
     await page.getByRole("button", { name: "Share", exact: true }).click();
     await page.getByText("https://example.com/test", { exact: true }).waitFor();
+    await page.getByLabel("Text or link").evaluate((element, bytes) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(
+        new File([new Uint8Array(bytes)], "pasted.png", { type: "image/png" }),
+      );
+      element.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData: transfer,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }, Array.from(png));
+    await page.getByAltText("Selected image").waitFor();
+    await page.getByRole("button", { name: "Remove image" }).click();
+    await page.getByLabel("Text or link").evaluate((element) => {
+      const transfer = new DataTransfer();
+      transfer.setData("text/plain", "hello");
+      if (
+        !element.dispatchEvent(
+          new ClipboardEvent("paste", {
+            clipboardData: transfer,
+            bubbles: true,
+            cancelable: true,
+          }),
+        )
+      )
+        throw new Error("Text paste was intercepted");
+    });
     await page.locator("input[type=file]").setInputFiles({
       name: "sample.png",
       mimeType: "image/png",
@@ -175,7 +204,7 @@ const headers = {
     await page.getByRole("button", { name: "Sign out" }).click();
     await page.getByRole("heading", { name: "Sign in" }).waitFor();
     console.log(
-      "PASS: mocked panel load, login, link share, image upload, copy, delete, sign out (mock backend)",
+      "PASS: mocked panel load, login, link share, image paste, text paste, image upload, copy, delete, sign out (mock backend)",
     );
   } finally {
     await ctx.close();

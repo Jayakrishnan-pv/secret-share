@@ -65,3 +65,7 @@ The smoke test serves the production panel with mocked Chrome APIs and Supabase 
 6. Submit the ZIP for review only after the owner approves publication. Review time and acceptance are controlled by Chrome Web Store.
 
 No store submission is performed by the build.
+
+### Paste images
+
+Focus the share composer and press Ctrl+V (Windows/Linux) or Cmd+V (macOS) after copying an image or screenshot. The preview uses the same upload and one-hour expiration flow as attaching a file. Remove any existing draft text or image first. PNG, JPEG, WebP and GIF files up to 10 MB are supported.
