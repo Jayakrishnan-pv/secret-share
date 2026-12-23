@@ -25,6 +25,7 @@ const token =
   }) +
   ".signature";
 const rows = [];
+const storageReads = [];
 const headers = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -101,7 +102,8 @@ const headers = {
           }
         }
         if (u.pathname.includes("/storage/v1/")) {
-          if (method === "GET")
+          if (method === "GET") {
+            storageReads.push(u.pathname);
             return route.fulfill({
               status: 200,
               headers: {
@@ -110,6 +112,7 @@ const headers = {
               },
               body: png,
             });
+          }
           return route.fulfill({ status: 200, headers, json: { Key: "test" } });
         }
       }
@@ -193,6 +196,14 @@ const headers = {
     });
     await page.getByRole("button", { name: "Share", exact: true }).click();
     await page.getByRole("button", { name: "Copy image" }).waitFor();
+    await page.getByAltText("Shared image").waitFor();
+    if (
+      !storageReads.length ||
+      storageReads.some((p) => p.includes(".clipboard.png"))
+    )
+      throw new Error(
+        "Preview must load the original image independently of clipboard preparation.",
+      );
     await ctx.grantPermissions(["clipboard-read", "clipboard-write"], {
       origin: "http://127.0.0.1:8765",
     });

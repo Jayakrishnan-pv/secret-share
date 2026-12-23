@@ -37,7 +37,7 @@ function ImagePreview({ path }: { path: string }) {
         let blob: Blob | undefined;
         for (let attempt = 0; attempt < 4; attempt++) {
           try {
-            blob = await inbox.downloadImage(path + ".clipboard.png");
+            blob = await inbox.downloadImage(path);
             break;
           } catch {
             if (disposed) return;
